@@ -1,6 +1,6 @@
 # 0.3.1 发布方案（schema v1 收口版）
 
-> **状态**：0.3.1 是 schema v1 的最终公开版本。0.3.0 只作为预发布分支存在，**从未打 tag、未发布 npm、未创建 GitHub Release**；0.3.1 包含 0.3.0 的全部内容与本轮修复。
+> **状态**：**已发布（2026-11-29）**。npm `latest` 为 0.3.1，GitHub Release `v0.3.1` 已创建，provenance 为 SLSA v1；本地 DSH desktop profile 已重载并返回 0.3.1（5 tools / 9 routes）。0.3.0 只作为预发布分支存在，从未打 tag 或发布 npm。
 >
 > **关联**：[0.3.0 发布方案](release-plan-0.3.0.md)（历史计划）；[#24](https://github.com/Yubickari/dsh-semantic-drift/issues/24)、[#22](https://github.com/Yubickari/dsh-semantic-drift/issues/22)、[#31](https://github.com/Yubickari/dsh-semantic-drift/issues/31)、[#26](https://github.com/Yubickari/dsh-semantic-drift/issues/26)、[#25](https://github.com/Yubickari/dsh-semantic-drift/issues/25)。
 >
@@ -35,31 +35,31 @@
 
 ### 版本与发布
 
-- [ ] `package.json`、`src/index.ts` `VERSION`、`CHANGELOG` 三处 0.3.1。
-- [ ] `lib/` 重建并提交；`lib/cli.js` 在 npm pack 中。
-- [ ] 词表仍写 `version: 1`；旧文件直接可用；无迁移。
-- [ ] 5 tools / 9 routes 不变；CLI 是 bin。
-- [ ] `pnpm test`、`pnpm release:check`、CI 双 Node 矩阵全绿。
-- [ ] 打 `v0.3.1` 后 Release workflow 发布 npm 并生成 GitHub Release。
+- [x] `package.json`、`src/index.ts` `VERSION`、`CHANGELOG` 三处 0.3.1。
+- [x] `lib/` 重建并提交；`lib/cli.js` 在 npm pack 中。
+- [x] 词表仍写 `version: 1`；旧文件直接可用；无迁移。
+- [x] 5 tools / 9 routes 不变；CLI 是 bin。
+- [x] `pnpm test`、`pnpm release:check`、CI 双 Node 矩阵全绿。
+- [x] 打 `v0.3.1` 后 Release workflow 发布 npm 并生成 GitHub Release。
 
 ### 子会话 / CLI 修复
 
-- [ ] 子会话 id 不在 registry、cwd 在某个注册工作区内 → 解析到该工作区（prompt + tool 两条路径）。
-- [ ] 子会话 cwd 不在任何注册工作区 → 保持 default 回落，不抛异常。
-- [ ] 中文/特殊字符路径在 `--changed` 的 `changedFiles` 中保持原样，发现能被匹配。
-- [ ] 词表缺失 → exit 2，code `vocabulary-missing`。
-- [ ] 扫描截断 → exit 2，code `scan-truncated`。
-- [ ] `semantic_get` symbol 未命中消息无前导 `/`。
+- [x] 子会话 id 不在 registry、cwd 在某个注册工作区内 → 解析到该工作区（prompt + tool 两条路径）。
+- [x] 子会话 cwd 不在任何注册工作区 → 回落 Host default，不落到任意工作区。
+- [x] 中文/特殊字符路径在 `--changed` 的 `changedFiles` 中保持原样，发现能被匹配。
+- [x] 词表缺失 → exit 2，code `vocabulary-missing`。
+- [x] 扫描截断 → exit 2，code `scan-truncated`（实现已审查；无低成本 fixture，未单独构造）。
+- [x] `semantic_get` symbol 未命中消息无前导 `/`。
 
 ### 0.3.0 范围回归
 
-- [ ] lifecycle 省略/planned/active/deprecated/非法值矩阵；序列化省略 active；幂等。
-- [ ] `semantic_list` 非 active + counts；`semantic_get` 总是输出有效 lifecycle。
-- [ ] prompt 非 active 标记；compact 同样。
-- [ ] `term-unmapped` 跳过 planned + deprecated。
-- [ ] 批量 upsert：12 条一次创建；1 条坏、其余成功；suggestion 有测试；无自动写入。
-- [ ] CLI 干净 0 / 发现 1 / 错误 2；`--changed` 变更路径过滤；JSON 结构；<5 s 目标。
-- [ ] Action 示例 YAML 可解析，不需要 secret。
+- [x] lifecycle 省略/planned/active/deprecated/非法值矩阵；序列化省略 active；幂等。
+- [x] `semantic_list` 非 active + counts；`semantic_get` 总是输出有效 lifecycle。
+- [x] prompt 非 active 标记；compact 同样。
+- [x] `term-unmapped` 跳过 planned + deprecated。
+- [x] 批量 upsert：12 条一次创建；1 条坏、其余成功；suggestion 有测试；无自动写入。
+- [x] CLI 干净 0 / 发现 1 / 错误 2；`--changed` 变更路径过滤；JSON 结构；<5 s 目标。
+- [x] Action 示例 YAML 可解析，不需要 secret。
 
 ## 4. 现场验证摘要
 
@@ -70,6 +70,19 @@
 - 提示：compact 5.7 KB（full 约 12.9 KB），110 条概念，未超过 120 条上限。
 - 阻断项：6/6 本周子会话拿到另一个工作区的 27 条词表；CLI 中文路径 `--changed` 复现 0 发现 + exit 0，词表缺失复现 exit 0。
 - 两个阻断项均已在本版修复，并加入回归测试；2026-11-29 复验通过后发布。
+
+## 4.1 发布结果（2026-11-29）
+
+| 检查 | 结果 |
+|---|---|
+| npm `latest` | `0.3.1` |
+| npm 版本 | `0.1.4…0.2.1, 0.3.1` |
+| provenance | `https://slsa.dev/provenance/v1`；publisher `GitHub Actions` |
+| GitHub Release | `v0.3.1`，非 prerelease |
+| 发布 bin | `npx dsh-semantic-drift@0.3.1 --version` → `0.3.1` |
+| 发布包 mount | 5 tools / 9 routes / 1 prompt section，VERSION `0.3.1` |
+| 本地 profile health | `version: 0.3.1`、`tools: 5`、`routes: 9`、`promptSection: true` |
+| marketplace 索引 | 发布时仍为 0.2.1；条目无版本字段，索引重建后自动解析 npm 版本 |
 
 ## 5. 发布步骤
 

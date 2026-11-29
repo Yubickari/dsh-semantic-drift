@@ -44,6 +44,12 @@ test('a subagent session resolves the workspace that contains its cwd', async ()
   // a usable cwd; the fix must not turn a missing cache into a hard failure.
   const fallback = await resolver.resolveForSession('subagent-1')
   assert.equal(fallback.path, realpathSync(first))
+
+  // A cwd outside every registered workspace lands in the Host default, never in
+  // an arbitrary other workspace.
+  const outsider = await directory('outsider')
+  const outside = await resolver.resolveForSession('subagent-1', outsider)
+  assert.equal(outside.path, realpathSync(first))
 })
 
 test('pathWithin accepts a nested cwd and rejects an unrelated directory', async () => {
