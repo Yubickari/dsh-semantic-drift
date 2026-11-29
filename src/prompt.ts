@@ -17,10 +17,10 @@ import { readFileSync, statSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 import { announceEnabled } from './config.ts'
-import type { ConceptKind } from './protocol.ts'
-import { CONCEPT_KINDS, DEFAULT_VOCABULARY_PATH } from './protocol.ts'
+import type { ConceptKind, ConceptLifecycle } from './protocol.ts'
+import { CONCEPT_KINDS, CONCEPT_LIFECYCLES, DEFAULT_VOCABULARY_PATH } from './protocol.ts'
 import type { SemanticConfig } from './service.ts'
-import { workspaceKey } from './workspace.ts'
+import { pathWithin, workspaceKey } from './workspace.ts'
 import type { WorkspaceResolver } from './workspace.ts'
 
 /** Stable section name; a scoped section with this name shadows the global one. */
@@ -98,15 +98,21 @@ function conceptLines(file: string, detail: 'full' | 'compact'): VocabularyBody 
     const canonical = isRecord(entry.canonical) ? entry.canonical : {}
     const symbol = typeof canonical.symbol === 'string' ? canonical.symbol : ''
     if (id === '' || symbol === '') continue
+    const lifecycle = typeof entry.lifecycle === 'string'
+      && entry.lifecycle !== 'active'
+      && (CONCEPT_LIFECYCLES as readonly string[]).includes(entry.lifecycle)
+      ? (entry.lifecycle as ConceptLifecycle)
+      : undefined
+    const marker = lifecycle === undefined ? '' : ` [${lifecycle}]`
     if (detail === 'compact') {
-      lines.push(`- ${id} -> ${symbol}`)
+      lines.push(`- ${id} -> ${symbol}${marker}`)
       continue
     }
     const kind = typeof entry.kind === 'string' && (CONCEPT_KINDS as readonly string[]).includes(entry.kind)
       ? (entry.kind as ConceptKind)
       : undefined
     const note = typeof entry.note === 'string' ? oneLine(entry.note) : ''
-    const head = kind === undefined ? `${id} -> ${symbol}` : `${id} (${kind}) -> ${symbol}`
+    const head = kind === undefined ? `${id} -> ${symbol}${marker}` : `${id} (${kind}) -> ${symbol}${marker}`
     lines.push(note === '' ? `- ${head}` : `- ${head}: ${note}`)
   }
   const body: VocabularyBody = { kind: 'concepts', lines, count: concepts.length }
@@ -125,20 +131,40 @@ function vocabularyFileFor(ctx: unknown, config: SemanticConfig, workspace: Work
   const context = ctx as { get?: (name: string) => unknown }
   const list = workspace.list()
   let ownerPath: string | undefined
+  let sessionCwd: string | undefined
   try {
     const agents = context.get?.('agents') as { currentInitiator?: () => { id: string } | undefined } | undefined
     const sessionId = agents?.currentInitiator?.()?.id
     if (sessionId !== undefined) {
-      const registry = context.get?.('workspaceRegistry') as
-        | { list(): Array<{ path: string; sessionIds?: readonly unknown[] }> }
-        | undefined
-      const owner = registry?.list().find(item => (item.sessionIds ?? []).some(id => String(id) === sessionId))
-      if (owner !== undefined && typeof owner.path === 'string') ownerPath = owner.path
+      try {
+        const registry = context.get?.('workspaceRegistry') as
+          | { list(): Array<{ path: string; sessionIds?: readonly unknown[] }> }
+          | undefined
+        const owner = registry?.list().find(item => (item.sessionIds ?? []).some(id => String(id) === sessionId))
+        if (owner !== undefined && typeof owner.path === 'string') ownerPath = owner.path
+      } catch {
+        ownerPath = undefined
+      }
+      // A subagent is not a workspace member; its session header still carries
+      // the cwd, which is enough to find the workspace that contains it.
+      try {
+        const sessions = context.get?.('sessions') as
+          | { get?: (id: string) => { header?: { cwd?: unknown } } | undefined }
+          | undefined
+        const cwd = sessions?.get?.(sessionId)?.header?.cwd
+        if (typeof cwd === 'string' && cwd !== '') sessionCwd = cwd
+      } catch {
+        sessionCwd = undefined
+      }
     }
   } catch {
     ownerPath = undefined
+    sessionCwd = undefined
   }
-  const workspacePath = ownerPath ?? list[0]?.path ?? workspace.defaultDirectory()
+  const ownerByCwd = sessionCwd === undefined
+    ? undefined
+    : list.find(item => pathWithin(item.path, sessionCwd))
+  const workspacePath = ownerPath ?? ownerByCwd?.path ?? workspace.defaultDirectory()
   return { file: resolve(workspacePath, relative), workspacePath }
 }
 
