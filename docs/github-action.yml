@@ -1,6 +1,7 @@
 # Example only; copy into .github/workflows/ in a consuming repository.
 # The CLI is read-only and needs no secret material. `fetch-depth: 0` keeps the base
-# commit available for `--changed`.
+# commit available for `--changed`. The vocabulary must be committed (the CLI exits 2
+# when `.dsh/semantics.yaml` is missing).
 name: Semantic drift
 
 on:
@@ -21,7 +22,7 @@ jobs:
           node-version: 24
       - name: Scan changed files
         run: >-
-          npx --yes dsh-semantic-drift@0.3.0 scan
+          npx --yes dsh-semantic-drift@0.3.1 scan
           --changed
           --base "${{ github.event.pull_request.base.sha }}"
           --json

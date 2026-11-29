@@ -112,7 +112,7 @@ test('a flat id gets a suggestion without being auto-corrected', () => {
 
 test('upsert keeps lifecycle on merge and resets it on replace', async () => {
   const root = await workspace()
-  const service = createSemanticService({ config: config(), workspace: resolverFor(root), version: '0.3.0' })
+  const service = createSemanticService({ config: config(), workspace: resolverFor(root), version: '0.3.1' })
   await service.init()
   const created = await service.upsert(undefined, {
     concept: {
@@ -144,7 +144,7 @@ test('upsert keeps lifecycle on merge and resets it on replace', async () => {
 
 test('batch upsert writes the valid items once and reports the bad one with its position', async () => {
   const root = await workspace()
-  const service = createSemanticService({ config: config(), workspace: resolverFor(root), version: '0.3.0' })
+  const service = createSemanticService({ config: config(), workspace: resolverFor(root), version: '0.3.1' })
   await service.init()
   const inputs = Array.from({ length: 12 }, (_, index) => ({
     concept: {

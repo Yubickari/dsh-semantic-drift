@@ -1,4 +1,6 @@
-# 0.3.0 发布方案（schema v1 收口版）
+# 0.3.0 发布方案（历史计划）
+
+> **历史说明**：0.3.0 只作为预发布分支存在，从未打 tag、发布 npm 或创建 GitHub Release。当前发布计划见 [release-plan-0.3.1.md](release-plan-0.3.1.md)；本文件保留为当时的范围与验收记录。
 
 > **状态**：0.3.0 pre-release 已作为分支推送（[PR #35](https://github.com/Yubickari/dsh-semantic-drift/pull/35)，draft + `pre-release` 标签）；当前 DSH desktop profile 已加载本地 0.3.0。**未打 tag、未发布 npm、未创建 GitHub Release**，等真实项目测试完成后再发。
 >

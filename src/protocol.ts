@@ -27,7 +27,7 @@ export const VOCABULARY_VERSION = 1
 /**
  * Vocabulary versions this build can read.
  *
- * v1 is frozen after 0.3.0: fields are only added, never repurposed, and every
+ * v1 is frozen after 0.3.1: fields are only added, never repurposed, and every
  * new field stays optional. v2 (behaviors) is not implemented yet; a file that
  * declares it is refused with `version-unsupported` instead of being silently
  * downgraded.

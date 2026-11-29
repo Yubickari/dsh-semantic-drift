@@ -47,11 +47,27 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** The calling session id, used to pick the workspace the agent is working in. */
-function sessionOf(exec: { agent?: unknown }): string | undefined {
-  const agent = exec.agent as { session?: { id?: unknown; header?: { id?: unknown } } } | undefined
-  const id = agent?.session?.id ?? agent?.session?.header?.id
-  return typeof id === 'string' && id !== '' ? id : undefined
+/** The calling session: its id for the registry, and its cwd for subagents. */
+interface SessionRef {
+  id?: string
+  cwd?: string
+}
+
+/** The calling session, used to pick the workspace the agent is working in. */
+function sessionOf(exec: { agent?: unknown }): SessionRef {
+  const agent = exec.agent as {
+    session?: {
+      id?: unknown
+      header?: { id?: unknown; cwd?: unknown }
+    }
+  } | undefined
+  const session = agent?.session
+  const id = session?.id ?? session?.header?.id
+  const cwd = session?.header?.cwd
+  return {
+    ...(typeof id === 'string' && id !== '' ? { id } : {}),
+    ...(typeof cwd === 'string' && cwd !== '' ? { cwd } : {}),
+  }
 }
 
 /** Split a comma or newline separated argument into trimmed values. */
@@ -115,8 +131,21 @@ function findingView(finding: DriftFinding): Record<string, unknown> {
 
 /** The narrow service face the tools depend on. */
 export interface SemanticToolHost {
-  resolveForSession(sessionId?: string): Promise<WorkspaceTarget>
+  resolveForSession(sessionId?: string, sessionCwd?: string): Promise<WorkspaceTarget>
   service: SemanticService
+}
+
+/**
+ * Resolve the calling session's workspace.
+ *
+ * The tool surface is where a subagent's cwd is available even when the
+ * workspace registry only knows its root session, so both are passed through.
+ * @param host - workspace resolution plus the shared service.
+ * @param exec - the tool execution context.
+ */
+async function resolveSession(host: SemanticToolHost, exec: { agent?: unknown }): Promise<WorkspaceTarget> {
+  const session = sessionOf(exec)
+  return await host.resolveForSession(session.id, session.cwd)
 }
 
 function toolError(error: unknown): Json {
@@ -154,7 +183,7 @@ export function buildSemanticTools(host: SemanticToolHost): ToolDefinition[] {
     output: { schema: { type: 'json' }, render: renderJson },
     async execute(args, exec) {
       try {
-        const target = await host.resolveForSession(sessionOf(exec))
+        const target = await resolveSession(host, exec)
         const state = await service.state(target.path)
         const lifecycleCounts: Record<ConceptLifecycle, number> = { active: 0, planned: 0, deprecated: 0 }
         for (const concept of state.vocabulary.document.concepts) lifecycleCounts[concept.lifecycle ?? 'active']++
@@ -215,7 +244,7 @@ export function buildSemanticTools(host: SemanticToolHost): ToolDefinition[] {
     output: { schema: { type: 'json' }, render: renderJson },
     async execute(args, exec) {
       try {
-        const target = await host.resolveForSession(sessionOf(exec))
+        const target = await resolveSession(host, exec)
         const state = await service.state(target.path)
         const id = args.id?.trim()
         const symbol = args.symbol?.trim()
@@ -227,7 +256,7 @@ export function buildSemanticTools(host: SemanticToolHost): ToolDefinition[] {
           || (symbol !== undefined && symbol !== '' && entry.canonical.symbol === symbol),
         )
         if (concept === undefined) {
-          return refused('concept-not-found', `No concept matches ${id ?? ''}${symbol === undefined ? '' : `/${symbol}`}.`)
+          return refused('concept-not-found', `No concept matches ${id ?? symbol ?? ''}.`)
         }
         let findings: Record<string, unknown>[] | undefined
         let truncated: boolean | undefined
@@ -293,7 +322,7 @@ export function buildSemanticTools(host: SemanticToolHost): ToolDefinition[] {
     output: { schema: { type: 'json' }, render: renderJson },
     async execute(args, exec) {
       try {
-        const target = await host.resolveForSession(sessionOf(exec))
+        const target = await resolveSession(host, exec)
         const mode = args.mode === 'merge' || args.mode === 'replace' ? args.mode : undefined
         const singleId = typeof args.conceptId === 'string' ? args.conceptId.trim() : ''
         const rawBatch = Array.isArray(args.concepts) ? args.concepts : undefined
@@ -365,7 +394,7 @@ export function buildSemanticTools(host: SemanticToolHost): ToolDefinition[] {
     output: { schema: { type: 'json' }, render: renderJson },
     async execute(args, exec) {
       try {
-        const target = await host.resolveForSession(sessionOf(exec))
+        const target = await resolveSession(host, exec)
         const detectors = splitList(args.detectors).filter((value): value is DetectorId =>
           (DETECTOR_IDS as readonly string[]).includes(value),
         )
@@ -435,7 +464,7 @@ export function buildSemanticTools(host: SemanticToolHost): ToolDefinition[] {
     output: { schema: { type: 'json' }, render: renderJson },
     async execute(args, exec) {
       try {
-        const target = await host.resolveForSession(sessionOf(exec))
+        const target = await resolveSession(host, exec)
         const action = (args.action ?? 'add') as ExceptionOp
         const result = await service.changeException(target.path, {
           op: action,

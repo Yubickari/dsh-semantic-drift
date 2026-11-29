@@ -92,30 +92,34 @@ test('the GitHub Actions example is valid and runs the read-only CLI', () => {
   assert.ok(workflow.jobs !== undefined)
   const steps = Object.values(workflow.jobs).flatMap(job => job.steps ?? [])
   const command = steps.map(step => step.run ?? '').join('\n')
-  assert.match(command, /dsh-semantic-drift@0\.3\.0 scan/)
+  assert.match(command, /dsh-semantic-drift@0\.3\.1 scan/)
   assert.match(command, /--changed/)
   assert.match(command, /--json/)
   assert.doesNotMatch(command, /secrets\./)
 })
 
-test('the 0.3.0 release plan names the frozen scope and cancels 0.3.1', () => {
-  const text = readFileSync(join(import.meta.dirname, '..', 'docs', 'release-plan-0.3.0.md'), 'utf8')
+test('the 0.3.1 release plan names the published scope and both fixes', () => {
+  const text = readFileSync(join(import.meta.dirname, '..', 'docs', 'release-plan-0.3.1.md'), 'utf8')
   for (const issue of ['#24', '#22', '#31', '#26', '#25']) assert.ok(text.includes(issue), `missing ${issue}`)
-  assert.match(text, /0\.3\.1 不在计划内/)
+  assert.match(text, /0\.3\.0[^\n]*从未打 tag|never tagged/)
   assert.match(text, /lifecycle/)
   assert.match(text, /--changed/)
+  assert.match(text, /子会话|subagent/)
+  assert.match(text, /vocabulary-missing|扫描截断/)
 })
 
 
-test('the CLI and upgrade references cover the shipped 0.3.0 behavior', () => {
+test('the CLI and upgrade references cover the shipped 0.3.1 behavior', () => {
   const cli = readFileSync(join(import.meta.dirname, '..', 'docs', 'cli.md'), 'utf8')
   for (const flag of ['--changed', '--all', '--base', '--json', '--min-confidence']) {
     assert.ok(cli.includes(flag), `CLI doc is missing ${flag}`)
   }
   assert.match(cli, /Exit codes/)
   assert.match(cli, /never writes/)
+  assert.match(cli, /vocabulary-missing/)
+  assert.match(cli, /scan-truncated/)
 
-  const upgrading = readFileSync(join(import.meta.dirname, '..', 'docs', 'upgrading-to-0.3.0.md'), 'utf8')
+  const upgrading = readFileSync(join(import.meta.dirname, '..', 'docs', 'upgrading-to-0.3.1.md'), 'utf8')
   assert.match(upgrading, /Downgrade warning/)
   assert.match(upgrading, /lifecycle/)
   assert.match(upgrading, /No schema v2/)
@@ -123,6 +127,6 @@ test('the CLI and upgrade references cover the shipped 0.3.0 behavior', () => {
   for (const file of ['README.md', 'README.zh.md']) {
     const text = readFileSync(join(import.meta.dirname, '..', file), 'utf8')
     assert.match(text, /docs\/cli\.md/, `${file} does not link the CLI reference`)
-    assert.match(text, /docs\/upgrading-to-0\.3\.0\.md/, `${file} does not link the upgrade notes`)
+    assert.match(text, /docs\/upgrading-to-0\.3\.1\.md/, `${file} does not link the upgrade notes`)
   }
 })

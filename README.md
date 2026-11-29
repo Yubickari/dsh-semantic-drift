@@ -128,10 +128,10 @@ again.
 
 ```bash
 # npm, a specific version
-dsh plugin --profile desktop add dsh-semantic-drift@0.3.0
+dsh plugin --profile desktop add dsh-semantic-drift@0.3.1
 
 # GitHub, pinned to a tag
-dsh plugin --profile desktop add github:Yubickari/dsh-semantic-drift#v0.3.0
+dsh plugin --profile desktop add github:Yubickari/dsh-semantic-drift#v0.3.1
 ```
 
 Restart DSH afterwards, then read the version in the panel footer (`vX.Y.Z`) or at
@@ -185,7 +185,7 @@ vocabulary keeps its own `exclude` and is never rewritten.
 The optional `lifecycle` field marks a concept's stage: `planned` (registered for a
 later stage), `active` (the default when omitted) or `deprecated` (kept for history).
 `term-unmapped` skips planned and deprecated concepts, and the prompt marks them with
-`[planned]` / `[deprecated]`. This is the last schema v1 field: 0.3.0 freezes the
+`[planned]` / `[deprecated]`. This is the last schema v1 field: 0.3.1 freezes the
 format. An older 0.2.x plugin ignores `lifecycle` and drops it on its next save, so do
 not downgrade and save without a backup. Schema v2 is still a draft; see
 [docs/schema-evolution.md](docs/schema-evolution.md).
@@ -488,16 +488,16 @@ real project may be identifiable anywhere in this repository.
 
 | Version | Status | Notes |
 |---|---|---|
-| `1` | **frozen at 0.3.0** | the naming vocabulary; `lifecycle` was the last optional field |
+| `1` | **frozen at 0.3.1** | the naming vocabulary; `lifecycle` was the last optional field |
 | `2` | draft | adds `behaviors`; bump on the first persisted behavior; old plugins reject it |
 
 The decision table, migration rules and the still-open v2 questions are in
-[docs/schema-evolution.md](docs/schema-evolution.md). The upgrade notes for 0.3.0
-are in [docs/upgrading-to-0.3.0.md](docs/upgrading-to-0.3.0.md).
+[docs/schema-evolution.md](docs/schema-evolution.md). The upgrade notes for 0.3.1
+are in [docs/upgrading-to-0.3.1.md](docs/upgrading-to-0.3.1.md).
 
 ## Roadmap
 
-0.3.0 closes schema v1: lifecycle, the compact default, batch registration and a
+0.3.1 closes schema v1 (0.3.0 was a pre-release; 0.3.1 is the first published version): lifecycle, the compact default, batch registration and a
 read-only CI gate. The next planned step is **behavior drift** (0.4.0): a
 deterministic function index plus agent-authored semantic summaries, with a human
 review queue in 0.5.0. The implementation plan, validation-repo selection and

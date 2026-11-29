@@ -90,6 +90,21 @@ function contains(parent: string, child: string): boolean {
   return child === parent || child.startsWith(parent.endsWith(sep) ? parent : `${parent}${sep}`)
 }
 
+/**
+ * Synchronous containment check for callers that cannot await.
+ *
+ * The prompt section is assembled synchronously, so it cannot call the async
+ * canonicalizer. Keying both sides on `workspaceKey` keeps a symlinked session
+ * cwd and a registry path comparable.
+ * @param root - a workspace root.
+ * @param child - a directory that may lie inside it.
+ */
+export function pathWithin(root: string, child: string): boolean {
+  const canonicalRoot = workspaceKey(root)
+  const canonicalChild = workspaceKey(child)
+  return contains(canonicalRoot, canonicalChild)
+}
+
 /** Workspace resolution bound to one plugin activation. */
 export interface WorkspaceResolver {
   /** Registered workspaces, in registry order. */
@@ -98,8 +113,11 @@ export interface WorkspaceResolver {
   defaultDirectory(): string
   /** Authorize one requested directory, or resolve the default. */
   resolve(requested?: string): Promise<WorkspaceTarget>
-  /** Best-effort workspace of a session; falls back to the default. */
-  resolveForSession(sessionId?: string): Promise<WorkspaceTarget>
+  /**
+   * Best-effort workspace of a session; falls back to the default only after
+   * both the session's registry entry and its cwd have been considered.
+   */
+  resolveForSession(sessionId?: string, sessionCwd?: string): Promise<WorkspaceTarget>
 }
 
 /** Create the resolver for one plugin activation. */
@@ -177,7 +195,7 @@ export function createWorkspaceResolver(ctx: WorkspaceContext): WorkspaceResolve
     )
   }
 
-  const resolveForSession = async (sessionId?: string): Promise<WorkspaceTarget> => {
+  const resolveForSession = async (sessionId?: string, sessionCwd?: string): Promise<WorkspaceTarget> => {
     if (sessionId !== undefined && sessionId !== '') {
       const registryFace = registry()
       try {
@@ -193,10 +211,43 @@ export function createWorkspaceResolver(ctx: WorkspaceContext): WorkspaceResolve
           }
         }
       } catch {
-        // A registry failure must degrade to the default, not fail a tool call.
+        // A registry failure must degrade to the cwd/default, not fail a tool call.
       }
     }
-    return await resolve()
+    // Subagent sessions are not workspace members: the registry only lists the
+    // root session that owns a workspace. Their own cwd still says where they
+    // are, so resolve the registered workspace that contains it instead of
+    // falling through to an arbitrary first workspace.
+    if (sessionCwd !== undefined && sessionCwd !== '') {
+      try {
+        const canonicalCwd = await canonicalDirectory(sessionCwd)
+        for (const workspace of list()) {
+          let canonicalRoot: string
+          try {
+            canonicalRoot = await canonicalDirectory(workspace.path)
+          } catch {
+            continue
+          }
+          if (!contains(canonicalRoot, canonicalCwd)) continue
+          return {
+            path: canonicalRoot,
+            ...(workspace.title === undefined ? {} : { title: workspace.title }),
+            resolvedFrom: 'session',
+          }
+        }
+      } catch {
+        // An unreadable cwd is not more authoritative than the default.
+      }
+    }
+    // Never fall back to "whichever workspace happens to be first": a session
+    // outside the registry should land in the Host's default directory, not in
+    // an arbitrary project. If even that is unavailable, keep the legacy
+    // default resolution as the last resort.
+    try {
+      return await resolve(workspace.defaultDirectory())
+    } catch {
+      return await resolve()
+    }
   }
 
   return { list, defaultDirectory, resolve, resolveForSession }

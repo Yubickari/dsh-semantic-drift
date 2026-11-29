@@ -115,3 +115,55 @@ test('compact stays below half of full on a mid-size vocabulary', async () => {
     `compact ${compact.length} chars is not below half of full ${full.length} chars`,
   )
 })
+
+async function otherFixture(): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), 'semantic-drift-prompt-other-'))
+  await mkdir(join(root, '.dsh'), { recursive: true })
+  await writeFile(
+    join(root, '.dsh', 'semantics.yaml'),
+    [
+      'version: 1',
+      'meta: {project: other, updated: 2026-01-01}',
+      'exclude: []',
+      'concepts:',
+      '  - id: other.mode',
+      '    terms: [其他模式]',
+      '    kind: status',
+      '    canonical: {symbol: OtherMode}',
+      '',
+    ].join('\n'),
+    'utf8',
+  )
+  return root
+}
+
+test('a subagent prompt follows its session cwd, not the first workspace', async () => {
+  const first = await fixture()
+  const second = await otherFixture()
+  const target = (path: string): WorkspaceTarget => ({ path, title: path, resolvedFrom: 'request' })
+  const workspace: WorkspaceResolver = {
+    list: () => [
+      { id: 'w1', title: 'first', path: first },
+      { id: 'w2', title: 'second', path: second },
+    ],
+    defaultDirectory: () => first,
+    resolve: async () => target(first),
+    resolveForSession: async () => target(first),
+  }
+  const ctx = {
+    get(name: string): unknown {
+      if (name === 'agents') return { currentInitiator: () => ({ id: 'subagent-1' }) }
+      if (name === 'workspaceRegistry') {
+        return { list: () => [{ path: first, sessionIds: ['root-1'] }, { path: second, sessionIds: [] }] }
+      }
+      if (name === 'sessions') {
+        return { get: (id: string) => (id === 'subagent-1' ? { header: { cwd: second } } : undefined) }
+      }
+      return undefined
+    },
+  }
+
+  const text = buildPromptText(ctx, config('compact'), workspace)
+  assert.match(text, /other\.mode -> OtherMode/, 'the subagent must see the vocabulary of the workspace that contains its cwd')
+  assert.doesNotMatch(text, /device\.temperature/, 'the first registered workspace must not win for an unregistered subagent session')
+})

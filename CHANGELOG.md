@@ -1,6 +1,31 @@
 # Changelog
 
+## 0.3.1
+
+The first published schema-v1 close-out release. It contains the 0.3.0
+pre-release work (never tagged or published) plus the fixes below.
+
+- **Session-scoped workspace resolution.** A subagent session is not a workspace
+  member: the prompt section and the agent tools now resolve the registered
+  workspace containing the session's cwd instead of falling back to the first
+  registered workspace. A subagent can no longer read or write another project's
+  vocabulary.
+- **CLI changed-set correctness.** `--changed` reads Git's NUL-delimited,
+  unquoted paths, so non-ASCII and special-character paths are not corrupted and
+  findings in those files are no longer silently filtered out.
+- **CLI gate fails closed.** A missing vocabulary or a truncated scan now exits 2
+  instead of reporting a clean result. The CLI docs and Actions example require a
+  committed vocabulary.
+- **`semantic_get`** no longer prints a stray slash in its symbol-miss message.
+- No vocabulary format change: still `version: 1`; five tools and nine routes.
+- Upgrade notes: [docs/upgrading-to-0.3.1.md](docs/upgrading-to-0.3.1.md). CLI
+  reference: [docs/cli.md](docs/cli.md). Schema contract:
+  [docs/schema-evolution.md](docs/schema-evolution.md).
+
 ## 0.3.0
+
+> **Pre-release only.** This version was pushed as a branch and was never tagged
+> or published on npm; 0.3.1 is the first public release.
 
 The last schema v1 release: the format is frozen, the default prompt is cheaper,
 and registration plus CI get faster.
@@ -25,13 +50,13 @@ and registration plus CI get faster.
 - **0.2.2 is included.** The local `/health` and `/state` `announceDetail` fix was
   never published on its own; it ships here.
 - No vocabulary version bump and no tool-count change: five tools and nine routes.
-- Upgrade notes: [docs/upgrading-to-0.3.0.md](docs/upgrading-to-0.3.0.md). CLI
+- Upgrade notes: [docs/upgrading-to-0.3.1.md](docs/upgrading-to-0.3.1.md). CLI
   reference: [docs/cli.md](docs/cli.md). Schema contract:
   [docs/schema-evolution.md](docs/schema-evolution.md).
 
 ## 0.2.2
 
-This local hotfix was never published on its own; it ships in 0.3.0.
+This local hotfix was never published on its own; it ships in 0.3.1.
 
 A local hotfix; this version is not published to npm.
 

@@ -4,7 +4,9 @@
 > - **v1 已冻结**：0.3.0 是 schema v1 的最后一个正式版本，之后只修 bug，不再加字段。
 > - **v2 仍是草案**：本文的 v2 部分用于提前准备，不是定稿；0.3.0 不实现任何 v2 代码。
 >
-> 关联：[#24](https://github.com/Yubickari/dsh-semantic-drift/issues/24)、[#22](https://github.com/Yubickari/dsh-semantic-drift/issues/22)、[#12](https://github.com/Yubickari/dsh-semantic-drift/issues/12)；发布范围见 [release-plan-0.3.0.md](release-plan-0.3.0.md)。
+> **2026-11-29 修订**：0.3.0 只作为预发布分支存在，从未打 tag 或发布；**0.3.1 是首个公开的 schema v1 收口版本**。本文中的“0.3.0 冻结”指该预发布范围，字段与格式在 0.3.1 中不变。
+>
+> 关联：[#24](https://github.com/Yubickari/dsh-semantic-drift/issues/24)、[#22](https://github.com/Yubickari/dsh-semantic-drift/issues/22)、[#12](https://github.com/Yubickari/dsh-semantic-drift/issues/12)；发布范围见 [release-plan-0.3.1.md](release-plan-0.3.1.md)。
 
 ## 1. 为什么现在冻结 v1
 

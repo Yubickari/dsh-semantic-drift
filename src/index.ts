@@ -32,7 +32,7 @@ import { createWorkspaceResolver, workspaceKey } from './workspace.ts'
 export { Config }
 
 /** Package version, kept in sync with package.json by a test. */
-export const VERSION = '0.3.0'
+export const VERSION = '0.3.1'
 
 /**
  * Services this plugin cannot work without.
@@ -122,7 +122,7 @@ export function apply(ctx: Context, rawConfig: LoaderConfig): void {
   context.effect(() => {
     let disposers: Array<() => void> = []
     try {
-      disposers = buildSemanticTools({ service, resolveForSession: id => workspace.resolveForSession(id) })
+      disposers = buildSemanticTools({ service, resolveForSession: (id, cwd) => workspace.resolveForSession(id, cwd) })
         .map(tool => ctx.tools.register(tool))
     } catch (error) {
       for (const dispose of disposers) {

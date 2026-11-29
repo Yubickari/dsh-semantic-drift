@@ -209,13 +209,21 @@ function resolveBase(root: string, explicit: string | undefined): string {
   throw new CliError('bad-request', 'Cannot determine a base ref; pass --base <ref>, or use --all.')
 }
 
-/** Changed paths, including the working tree and untracked files. */
+/**
+ * Changed paths, including the working tree and untracked files.
+ *
+ * `-z` plus `core.quotepath=false` is deliberate: the default Git output quotes
+ * non-ASCII paths as `"\346\226\207..."`, and a changed set built from those
+ * quoted strings can never match a finding path. NUL delimiters also keep a
+ * filename containing a newline intact.
+ */
 function changedFiles(root: string, base: string): string[] {
+  const quoteAndSplit = ['-c', 'core.quotepath=false']
   const patterns = [
-    ['diff', '--name-only', '--diff-filter=ACMRTUXB', `${base}...HEAD`, '--'],
-    ['diff', '--name-only', '--diff-filter=ACMRTUXB', '--'],
-    ['diff', '--name-only', '--cached', '--diff-filter=ACMRTUXB', '--'],
-    ['ls-files', '--others', '--exclude-standard'],
+    [...quoteAndSplit, 'diff', '--name-only', '-z', '--diff-filter=ACMRTUXB', `${base}...HEAD`, '--'],
+    [...quoteAndSplit, 'diff', '--name-only', '-z', '--diff-filter=ACMRTUXB', '--'],
+    [...quoteAndSplit, 'diff', '--name-only', '-z', '--cached', '--diff-filter=ACMRTUXB', '--'],
+    [...quoteAndSplit, 'ls-files', '--others', '--exclude-standard', '-z'],
   ]
   const paths = new Set<string>()
   for (const args of patterns) {
@@ -225,16 +233,11 @@ function changedFiles(root: string, base: string): string[] {
     } catch (error) {
       throw new CliError('bad-request', `git ${args.join(' ')} failed: ${error instanceof Error ? error.message : String(error)}`)
     }
-    for (const line of output.split('\n')) {
-      const value = line.trim()
-      if (value !== '') paths.add(toPosix(value))
+    for (const value of output.split('\0')) {
+      if (value !== '') paths.add(value)
     }
   }
   return [...paths].sort()
-}
-
-function toPosix(value: string): string {
-  return value.split('\\').join('/')
 }
 
 function touchesChanged(finding: DriftFinding, changed: ReadonlySet<string>): boolean {
@@ -305,6 +308,14 @@ export async function runCli(argv: string[], cwd = process.cwd()): Promise<numbe
     if (hasErrors(state.issues)) {
       throw new CliError('invalid-vocabulary', `${options.vocabulary} has validation errors; fix it before scanning.`, errors)
     }
+    // A gate that silently passes because the vocabulary was never committed is
+    // worse than a red gate: fail closed and say which file is missing.
+    if (!state.exists) {
+      throw new CliError(
+        'vocabulary-missing',
+        `${options.vocabulary} does not exist under ${options.root}; commit the vocabulary or pass --vocabulary <path>.`,
+      )
+    }
 
     let base: string | undefined
     let changed: string[] = []
@@ -343,6 +354,14 @@ export async function runCli(argv: string[], cwd = process.cwd()): Promise<numbe
       minConfidence: options.minConfidence,
       ...(options.paths.length === 0 ? {} : { paths: options.paths }),
     })
+    // A truncated scan did not look at the whole workspace; returning "clean"
+    // would turn a budget problem into a false pass.
+    if (summary.truncated) {
+      throw new CliError(
+        'scan-truncated',
+        `Scan truncated (${summary.truncatedReason ?? 'limit'}); narrow --paths or raise the scan limits.`,
+      )
+    }
     const changedSet = new Set(changed)
     const findings = options.mode === 'changed'
       ? summary.findings.filter(finding => touchesChanged(finding, changedSet))

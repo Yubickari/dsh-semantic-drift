@@ -173,5 +173,53 @@ test('the CLI runs through a bin symlink', async (t) => {
   const link = join(root, 'dsh-semantic-drift')
   await symlink(fileURLToPath(new URL('../lib/cli.js', import.meta.url)), link)
   const version = execFileSync(link, ['--version'], { encoding: 'utf8' })
-  assert.equal(version.trim(), '0.3.0')
+  assert.equal(version.trim(), '0.3.1')
+})
+
+test('--changed keeps non-ASCII paths intact and still finds them', async () => {
+  const root = await repository()
+  await writeFile(join(root, '.dsh', 'semantics.yaml'), [
+    'version: 1',
+    'meta: {project: cli-fixture, updated: 2026-01-01}',
+    'exclude: ["**/node_modules/**"]',
+    'concepts:',
+    '  - id: demo.account_name',
+    '    terms: [账户名]',
+    '    kind: entity',
+    '    canonical: {symbol: AccountName}',
+    '',
+  ].join('\n'), 'utf8')
+  await mkdir(join(root, 'src'), { recursive: true })
+  await writeFile(join(root, 'src', '中文文件.ts'), 'export interface account_name { value: string }\n', 'utf8')
+  git(root, ['add', '-A'])
+  git(root, ['commit', '-qm', 'add chinese variant'])
+
+  const result = run(['--root', root, '--changed', '--base', 'HEAD^', '--json', '--detectors', 'symbol-variant'], root)
+  assert.equal(result.code, 1, result.stderr)
+  const answer = JSON.parse(result.stdout) as {
+    changedFiles: string[]
+    total: number
+    findings: Array<{ path: string; detector: string }>
+  }
+  assert.ok(answer.changedFiles.includes('src/中文文件.ts'), `changedFiles lost the raw path: ${JSON.stringify(answer.changedFiles)}`)
+  assert.equal(answer.changedFiles.some(path => path.includes('"') || path.includes('\\')), false, 'changedFiles must not contain Git-quoted paths')
+  assert.equal(answer.total, 1)
+  assert.equal(answer.findings[0].path, 'src/中文文件.ts')
+  assert.equal(answer.findings[0].detector, 'symbol-variant')
+})
+
+test('a missing vocabulary fails closed instead of passing the gate', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'semantic-drift-cli-missing-'))
+  await writeFile(join(root, 'status.ts'), 'export const status = 1\n', 'utf8')
+  git(root, ['init', '-q'])
+  git(root, ['config', 'user.email', 'cli@example.invalid'])
+  git(root, ['config', 'user.name', 'CLI Fixture'])
+  git(root, ['add', '-A'])
+  git(root, ['commit', '-qm', 'initial'])
+
+  const result = run(['--root', root, '--changed', '--base', 'HEAD', '--json'], root)
+  assert.equal(result.code, 2)
+  const answer = JSON.parse(result.stdout) as { ok: boolean; code: string }
+  assert.equal(answer.ok, false)
+  assert.equal(answer.code, 'vocabulary-missing')
 })

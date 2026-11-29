@@ -202,7 +202,9 @@ A small patch for scan hygiene and prompt cost.
 
 ## 9. 后续版本建议
 
-> **2026-11-21 修订**：0.3.0 改为 **schema v1 收口版**，是 v1 最后一个正式版本；**0.3.1 取消**；#32 顺延到 0.4.0，#27 移到 backlog/0.4.x。当前计划见 [release-plan-0.3.0.md](release-plan-0.3.0.md)。
+> **2026-11-29 修订**：0.3.1 已作为首个公开的 schema v1 收口版本发布；§9 中“0.3.1 取消”仅反映 2026-11-21 的当时计划，当前计划见 [release-plan-0.3.1.md](release-plan-0.3.1.md)。
+>
+> **2026-11-21 修订**：0.3.0 改为 **schema v1 收口版**，是 v1 最后一个正式版本；**0.3.1 取消**；#32 顺延到 0.4.0，#27 移到 backlog/0.4.x。当前计划见 [release-plan-0.3.1.md](release-plan-0.3.1.md)。
 
 ### 9.1 建议排期
 

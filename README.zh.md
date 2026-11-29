@@ -94,10 +94,10 @@ Web GUI 里对应「**设置 → 插件 → 从源安装**」。安装后刷新�
 
 ```bash
 # npm，指定版本
-dsh plugin --profile desktop add dsh-semantic-drift@0.3.0
+dsh plugin --profile desktop add dsh-semantic-drift@0.3.1
 
 # GitHub，锁定到某个 tag
-dsh plugin --profile desktop add github:Yubickari/dsh-semantic-drift#v0.3.0
+dsh plugin --profile desktop add github:Yubickari/dsh-semantic-drift#v0.3.1
 ```
 
 之后重启 DSH，版本号看面板右下角的底栏（`vX.Y.Z`）或 `GET /semantic-drift/health`；设置弹窗里不再显示版本。更新不会改动你的词表文件与已接受例外。
@@ -138,7 +138,7 @@ concepts:
 
 新建词表时，插件写入一份默认 `exclude`（构建产物、包缓存、`.git` 等）。0.2.1 起默认还包含 `.nuget/**`、`artifacts/**`、`.tmp/**`、`TestResults/**` 和 `BenchmarkDotNet.Artifacts/**`；已有词表保留自己的 `exclude`，不会自动改写。
 
-可选的 `lifecycle` 字段表示概念的阶段：`planned`（已登记、后续阶段才实现）、`active`（缺省值）或 `deprecated`（只保留历史）。`term-unmapped` 会跳过 planned 与 deprecated，提示小节用 `[planned]` / `[deprecated]` 标记。这是 schema v1 的最后一个字段：0.3.0 冻结格式。0.2.x 旧插件读到它会忽略、并在下一次保存时丢掉，所以不要降级后直接保存。v2 仍是草案，见 [docs/schema-evolution.md](docs/schema-evolution.md)；0.2.x 升级步骤见 [docs/upgrading-to-0.3.0.md](docs/upgrading-to-0.3.0.md)。
+可选的 `lifecycle` 字段表示概念的阶段：`planned`（已登记、后续阶段才实现）、`active`（缺省值）或 `deprecated`（只保留历史）。`term-unmapped` 会跳过 planned 与 deprecated，提示小节用 `[planned]` / `[deprecated]` 标记。这是 schema v1 的最后一个字段：0.3.1 冻结格式。0.2.x 旧插件读到它会忽略、并在下一次保存时丢掉，所以不要降级后直接保存。v2 仍是草案，见 [docs/schema-evolution.md](docs/schema-evolution.md)；0.2.x 升级步骤见 [docs/upgrading-to-0.3.1.md](docs/upgrading-to-0.3.1.md)。
 
 `terms` 可以写任何语言：扫描器把它们当纯文本在注释、字符串与资源文件里匹配。
 
@@ -337,14 +337,14 @@ pnpm build     # esbuild → lib/index.js（host）+ lib/client.js（浏览器�
 
 | 版本 | 状态 | 说明 |
 |---|---|---|
-| `1` | **0.3.0 冻结** | 命名层词表；`lifecycle` 是最后一个可选字段 |
+| `1` | **0.3.1 冻结** | 命名层词表；`lifecycle` 是最后一个可选字段 |
 | `2` | 草案 | 增加 `behaviors`；第一次持久化 behavior 时 bump；旧插件拒绝 |
 
-决策表、迁移规则和 v2 待定项见 [docs/schema-evolution.md](docs/schema-evolution.md)；0.3.0 升级说明见 [docs/upgrading-to-0.3.0.md](docs/upgrading-to-0.3.0.md)。
+决策表、迁移规则和 v2 待定项见 [docs/schema-evolution.md](docs/schema-evolution.md)；0.3.1 升级说明见 [docs/upgrading-to-0.3.1.md](docs/upgrading-to-0.3.1.md)。
 
 ## 路线图
 
-0.3.0 收口 schema v1：lifecycle、默认紧凑提示、批量登记与只读 CI 门禁。下一步是**行为漂移**（0.4.0）：确定性的函数索引 + Agent 生成语义摘要，0.5.0 做人工审核闭环。实现路径、验证仓库选型与验收标准见 [docs/behavior-drift-roadmap.md](docs/behavior-drift-roadmap.md)；v2 格式草案见 [docs/schema-evolution.md](docs/schema-evolution.md)。
+0.3.1 收口 schema v1（0.3.0 为预发布，0.3.1 是首个公开版本）：lifecycle、默认紧凑提示、批量登记与只读 CI 门禁。下一步是**行为漂移**（0.4.0）：确定性的函数索引 + Agent 生成语义摘要，0.5.0 做人工审核闭环。实现路径、验证仓库选型与验收标准见 [docs/behavior-drift-roadmap.md](docs/behavior-drift-roadmap.md)；v2 格式草案见 [docs/schema-evolution.md](docs/schema-evolution.md)。
 
 ## 许可
 
